@@ -395,3 +395,34 @@ module ISO8601
     end
   end
 end
+    ##
+    # Returns an array of time intervals representing the gaps between this
+    # interval and the provided intervals.
+    #
+    # @param [Array<ISO8601::TimeInterval>] intervals The intervals to compute gaps against
+    #
+    # @return [Array<ISO8601::TimeInterval>]
+    def gaps(intervals)
+      return [self] if intervals.empty?
+
+      intervals = intervals.select { |i| i.intersect?(self) }
+      return [self] if intervals.empty?
+
+      sorted = intervals.sort_by(&:first)
+
+      result = []
+      current_end = self.first
+
+      sorted.each do |interval|
+        if interval.first > current_end
+          result << self.class.new(current_end, interval.first)
+        end
+        current_end = [current_end, interval.last].max
+      end
+
+      if current_end < self.last
+        result << self.class.new(current_end, self.last)
+      end
+
+      result
+    end
